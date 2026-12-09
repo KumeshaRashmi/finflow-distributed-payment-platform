@@ -336,26 +336,68 @@ git clone https://github.com/YOUR_USERNAME/finflow-distributed-payment-platform.
 cd finflow-distributed-payment-platform
 ```
 
-Start infrastructure:
+### Run the available services together with Docker Compose
+
+Docker must be installed and running. From the repository root, build and start
+the current stack:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
-Check running containers:
+Compose starts PostgreSQL, Redis, Kafka, Account Service, Payment Service,
+Ledger Service, and the Go Transaction Processor. Kafka has separate listener
+addresses: containers use `kafka:29092`, while tools running on your computer
+can connect to `localhost:9092`.
+
+Check service status and follow logs:
 
 ```bash
 docker compose ps
+docker compose logs -f
 ```
 
-Start the Spring Boot services from their respective directories.
+The available HTTP ports are:
 
-Start the Golang transaction processor:
+| Service | Local URL |
+| --- | --- |
+| Account Service | `http://localhost:8081` |
+| Payment Service | `http://localhost:8082` |
+| Ledger Service | `http://localhost:8083` |
+| Transaction Processor health | `http://localhost:8084/health` |
+
+Stop the services and preserve database and Kafka data:
 
 ```bash
-cd services/transaction-processor
-go run .
+docker compose down
 ```
+
+To also delete the local database, Redis, and Kafka data volumes, run
+`docker compose down -v`. This permanently removes that local data.
+
+The Compose file uses `finflow` as a convenient local PostgreSQL password.
+Override it by setting `POSTGRES_PASSWORD` in your shell before starting the
+stack. Do not use the development default in production.
+
+The API Gateway and Reconciliation Service directories do not currently contain
+build files or application source, so Compose cannot run them yet. Redis is
+started as infrastructure but is not currently configured as a dependency by
+the implemented services.
+
+### Run infrastructure only and start apps from your IDE
+
+If you prefer to run Java and Go processes directly on your computer, start the
+dependencies with:
+
+```bash
+docker compose up -d postgres redis kafka
+```
+
+Then start each Java app in its service directory in a separate terminal with
+`.\mvnw.cmd spring-boot:run`, and start the Go processor from
+`services\transaction-processor` with `go run .`. For host-run apps, configure
+the database URL as `jdbc:postgresql://localhost:5432/finflow` and Kafka as
+`localhost:9092`.
 
 ---
 
@@ -542,4 +584,3 @@ Potential future enhancements include:
 * Fraud detection service
 
 ---
-
